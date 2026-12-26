@@ -1,4 +1,4 @@
-# DServer · Dashboard de mi servidor casero
+# DServer · Dashboard de mi servidor
 
 Dashboard web que muestra, en tiempo real, si los servicios de mi servidor casero están en línea, cuánto tardan en responder, su disponibilidad de las últimas 24 horas y el estado de sus contenedores Docker. También avisa cuando cambia la IP pública del servidor.
 
@@ -111,7 +111,3 @@ cd server && npm install && npm run dev
 cd client && npm install && npm run dev
 cd server && npm test
 ```
-
-## Mi rol
-
-Proyecto personal: diseño, back-end, front-end, pruebas y despliegue en mi propio servidor.
