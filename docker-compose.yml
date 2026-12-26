@@ -1,0 +1,80 @@
+# Dos instancias de la misma imagen:
+#  - dashboard: privada (IP, contenedores, todos los servicios). Hace los chequeos.
+#    Solo escucha en 127.0.0.1; se abre por Tailscale (ver README).
+#  - dashboard-public: modo público, solo lee de MongoDB. cloudflared la publica.
+# Puertos del host: 3000 y 3001 ya los usan Around y NewsExplorer (PM2).
+x-dashboard: &dashboard
+  build:
+    context: .
+    args:
+      VITE_APP_NAME: ${APP_NAME:-DServer} # cambia el nombre en el .env de esta carpeta
+  image: home-dashboard
+  restart: unless-stopped
+  env_file: ./server/.env
+  volumes:
+    - ./server/services.json:/app/services.json:ro
+
+services:
+  dashboard:
+    <<: *dashboard
+    container_name: home-dashboard
+    environment:
+      MONGO_URI: mongodb://mongo:27017/home-dashboard
+      SERVICES_FILE: /app/services.json
+      DOCKER_HOST_NAME: docker-proxy
+      DOCKER_PORT: 2375
+      PUBLIC_MODE: "false"
+      MONITOR_ENABLED: "true"
+      CORS_ORIGIN: ""
+    ports:
+      - "127.0.0.1:3010:3001"
+    depends_on: [mongo, docker-proxy]
+    # Se une a las redes de Nextcloud y Navidrome para alcanzarlos por nombre
+    networks: [internal, navidrome_default, stack_ncnet]
+
+  dashboard-public:
+    <<: *dashboard
+    container_name: home-dashboard-public
+    environment:
+      MONGO_URI: mongodb://mongo:27017/home-dashboard
+      SERVICES_FILE: /app/services.json
+      PUBLIC_MODE: "true"
+      MONITOR_ENABLED: "false"
+      CORS_ORIGIN: ""
+    ports:
+      - "127.0.0.1:3011:3001"
+    depends_on: [mongo]
+    networks: [internal]
+
+  mongo:
+    # 4.4: la CPU de DServer no tiene AVX y MongoDB 5+ lo exige (sale con código 132).
+    # 4.4 es la versión mínima que acepta el driver de mongoose 9 (mongodb 7.x).
+    image: mongo:4.4
+    container_name: home-dashboard-db
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+    networks: [internal]
+
+  # Proxy de solo lectura: el dashboard nunca toca el socket de Docker directamente.
+  docker-proxy:
+    image: tecnativa/docker-socket-proxy:latest
+    container_name: home-dashboard-docker-proxy
+    restart: unless-stopped
+    environment:
+      CONTAINERS: 1 # permite GET /containers
+      POST: 0 # bloquea cualquier acción que modifique algo
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks: [internal]
+
+volumes:
+  mongo-data:
+
+networks:
+  internal:
+  # Redes que ya existen en DServer (docker network ls)
+  navidrome_default:
+    external: true
+  stack_ncnet:
+    external: true

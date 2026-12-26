@@ -1,0 +1,7 @@
+[
+  { "id": "newsexplorer", "name": "NewsExplorer", "url": "https://news.danielpzcz.com", "description": "Buscador de noticias (React + Express + MongoDB)" },
+  { "id": "around", "name": "Around the U.S.", "url": "https://around.danielpzcz.com", "description": "Red social de fotos" },
+  { "id": "nextcloud", "name": "Nextcloud", "url": "http://nextcloud:80/status.php", "container": "nextcloud", "description": "Nube familiar", "public": false },
+  { "id": "navidrome", "name": "Navidrome", "url": "http://navidrome:4533/ping", "container": "navidrome", "description": "Música", "public": false },
+  { "id": "adguard", "name": "AdGuard Home", "url": "http://192.168.28.30:80", "container": "adguard", "description": "DNS y bloqueo de anuncios", "public": false }
+]
